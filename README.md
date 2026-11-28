@@ -68,4 +68,4 @@ last check.
 
 ## Licenses
 
-See `THIRD_PARTY.md` for the skills' upstream MIT licenses. This repository has no license file of its own yet.
+MIT, see `LICENSE`. The two skills keep their upstream MIT licenses, see `THIRD_PARTY.md`.
