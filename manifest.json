@@ -1,0 +1,113 @@
+{
+  "name": "yaoofp",
+  "version": "1.0.0",
+  "files": [
+    {
+      "src": "plugins/auto-typecheck.ts",
+      "targets": {
+        "opencode": "plugins/auto-typecheck.ts"
+      },
+      "sha256": "e9c604d0a3bdf39dba07dba00ceff72fc0beaaa3b1c720705d48b3b82b7c2610"
+    },
+    {
+      "src": "plugins/global-pitfalls.ts",
+      "targets": {
+        "opencode": "plugins/global-pitfalls.ts"
+      },
+      "sha256": "8c967f535bfb895b9cb07dc54cb2a74f643aa35213177327f188f9fa33ae5ee3"
+    },
+    {
+      "src": "plugins/loop-guard.ts",
+      "targets": {
+        "opencode": "plugins/loop-guard.ts"
+      },
+      "sha256": "b2e89285317e0654615d23c3c9e80a9eb4344803e39801b2f24ef6caa8ef3050"
+    },
+    {
+      "src": "plugins/pack-dashboard.ts",
+      "targets": {
+        "opencode": "plugins/pack-dashboard.ts"
+      },
+      "sha256": "f4d3cc2e9916fc5459729c30ef4ec84828394edbb135477c12c7ab0662744e2e"
+    },
+    {
+      "src": "plugins/ponytail.ts",
+      "targets": {
+        "opencode": "plugins/ponytail.ts"
+      },
+      "sha256": "86782ba34daade5ed1403fe9ae08a4a4e59be9e3ef4f54fb1a4bf689df7aeabc"
+    },
+    {
+      "src": "plugins/prune-tool-outputs.ts",
+      "targets": {
+        "opencode": "plugins/prune-tool-outputs.ts"
+      },
+      "sha256": "be1534ad3cc0afec52b34e346ca4c8a4d909a38bec001c108a3bab5d211311e5"
+    },
+    {
+      "src": "plugins/slop-and-safety-guard.ts",
+      "targets": {
+        "opencode": "plugins/slop-and-safety-guard.ts"
+      },
+      "sha256": "e83cc1f115d4c776d304cb593f7b0ab58a50035a9cc326c64c1e84fe5c02f918"
+    },
+    {
+      "src": "plugins/smart-compaction.ts",
+      "targets": {
+        "opencode": "plugins/smart-compaction.ts"
+      },
+      "sha256": "7d2088c20fa6f140d76de22ccd11d17302b81519527de6e898e34cd14adbf0cd"
+    },
+    {
+      "src": "plugins/vibe-turbo.ts",
+      "targets": {
+        "opencode": "plugins/vibe-turbo.ts"
+      },
+      "sha256": "95e2c95afe8ab2bb24fc40a64cf8eaf5cc2d98ed577f1144cd1523970c8b5029"
+    },
+    {
+      "src": "skills/ponytail/SKILL.md",
+      "targets": {
+        "opencode": "skills/ponytail/SKILL.md",
+        "claude": "skills/ponytail/SKILL.md",
+        "codex": "skills/ponytail/SKILL.md",
+        "cursor": "skills/ponytail/SKILL.md"
+      },
+      "sha256": "9badd22a32e19cb884e46dfa8d3aae82bb81dfa5484105b8b4f0262df823a509"
+    },
+    {
+      "src": "skills/unslop/SKILL.md",
+      "targets": {
+        "opencode": "skills/unslop/SKILL.md",
+        "claude": "skills/unslop/SKILL.md",
+        "codex": "skills/unslop/SKILL.md",
+        "cursor": "skills/unslop/SKILL.md"
+      },
+      "sha256": "c07c24cfd70dc0a6c082bf486fda5cb71dab60aafc2a90d1f5e63b98ec79d069"
+    },
+    {
+      "src": "seeds/pitfalls.json",
+      "seed": true,
+      "targets": {
+        "opencode": "pitfalls.json"
+      },
+      "sha256": "7c1051f6e2bc3943b7c1dbe4da229694455681b8875a346c99279e555edb733f"
+    },
+    {
+      "src": "seeds/PITFALLS.md",
+      "seed": true,
+      "targets": {
+        "opencode": "PITFALLS.md"
+      },
+      "sha256": "80fad0b5955a9f66366cecb597c55f70e6ded409645cd9c4c5e042f15b92294c"
+    },
+    {
+      "src": "seeds/ponytail-active",
+      "seed": true,
+      "targets": {
+        "opencode": ".ponytail-active"
+      },
+      "sha256": "a18b869b2e81c0c529552a3c4fa5c92ed08b98a4e146aed778d71d27517f83ac"
+    }
+  ]
+}
