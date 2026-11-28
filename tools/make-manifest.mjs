@@ -7,13 +7,13 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const AGENTS = ["opencode", "claude", "codex", "cursor"]
+const AGENTS = ["opencode", "claude", "codex", "cursor"] // agents that read skills from <dir>/skills
 const list = (dir) => (fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)).sort() : [])
 const sha = (rel) => crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex")
 
 const files = []
-// Plugins use the OpenCode plugin API, so only OpenCode gets them.
-for (const n of list("plugins").filter((n) => n.endsWith(".ts"))) files.push({ src: `plugins/${n}`, targets: { opencode: `plugins/${n}` } })
+// Plugins use the OpenCode plugin API: OpenCode loads them itself, and the CloudCLI fork (YABCCF) runs them inside Claude Code chats.
+for (const n of list("plugins").filter((n) => n.endsWith(".ts"))) files.push({ src: `plugins/${n}`, targets: { opencode: `plugins/${n}`, cloudcli: `agent-plugins/${n}` } })
 // Skills are plain SKILL.md folders that every listed agent reads from its user-level skills directory.
 for (const n of list("skills")) files.push({ src: `skills/${n}/SKILL.md`, targets: Object.fromEntries(AGENTS.map((a) => [a, `skills/${n}/SKILL.md`])) })
 // State seeds: written only when missing, never overwritten, never removed on uninstall.

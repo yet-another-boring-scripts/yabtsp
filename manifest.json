@@ -5,63 +5,72 @@
     {
       "src": "plugins/auto-typecheck.ts",
       "targets": {
-        "opencode": "plugins/auto-typecheck.ts"
+        "opencode": "plugins/auto-typecheck.ts",
+        "cloudcli": "agent-plugins/auto-typecheck.ts"
       },
       "sha256": "e9c604d0a3bdf39dba07dba00ceff72fc0beaaa3b1c720705d48b3b82b7c2610"
     },
     {
       "src": "plugins/global-pitfalls.ts",
       "targets": {
-        "opencode": "plugins/global-pitfalls.ts"
+        "opencode": "plugins/global-pitfalls.ts",
+        "cloudcli": "agent-plugins/global-pitfalls.ts"
       },
       "sha256": "8c967f535bfb895b9cb07dc54cb2a74f643aa35213177327f188f9fa33ae5ee3"
     },
     {
       "src": "plugins/loop-guard.ts",
       "targets": {
-        "opencode": "plugins/loop-guard.ts"
+        "opencode": "plugins/loop-guard.ts",
+        "cloudcli": "agent-plugins/loop-guard.ts"
       },
       "sha256": "b2e89285317e0654615d23c3c9e80a9eb4344803e39801b2f24ef6caa8ef3050"
     },
     {
       "src": "plugins/pack-dashboard.ts",
       "targets": {
-        "opencode": "plugins/pack-dashboard.ts"
+        "opencode": "plugins/pack-dashboard.ts",
+        "cloudcli": "agent-plugins/pack-dashboard.ts"
       },
       "sha256": "f4d3cc2e9916fc5459729c30ef4ec84828394edbb135477c12c7ab0662744e2e"
     },
     {
       "src": "plugins/ponytail.ts",
       "targets": {
-        "opencode": "plugins/ponytail.ts"
+        "opencode": "plugins/ponytail.ts",
+        "cloudcli": "agent-plugins/ponytail.ts"
       },
       "sha256": "86782ba34daade5ed1403fe9ae08a4a4e59be9e3ef4f54fb1a4bf689df7aeabc"
     },
     {
       "src": "plugins/prune-tool-outputs.ts",
       "targets": {
-        "opencode": "plugins/prune-tool-outputs.ts"
+        "opencode": "plugins/prune-tool-outputs.ts",
+        "cloudcli": "agent-plugins/prune-tool-outputs.ts"
       },
       "sha256": "be1534ad3cc0afec52b34e346ca4c8a4d909a38bec001c108a3bab5d211311e5"
     },
     {
       "src": "plugins/slop-and-safety-guard.ts",
       "targets": {
-        "opencode": "plugins/slop-and-safety-guard.ts"
+        "opencode": "plugins/slop-and-safety-guard.ts",
+        "cloudcli": "agent-plugins/slop-and-safety-guard.ts"
       },
       "sha256": "e83cc1f115d4c776d304cb593f7b0ab58a50035a9cc326c64c1e84fe5c02f918"
     },
     {
       "src": "plugins/smart-compaction.ts",
       "targets": {
-        "opencode": "plugins/smart-compaction.ts"
+        "opencode": "plugins/smart-compaction.ts",
+        "cloudcli": "agent-plugins/smart-compaction.ts"
       },
       "sha256": "7d2088c20fa6f140d76de22ccd11d17302b81519527de6e898e34cd14adbf0cd"
     },
     {
       "src": "plugins/vibe-turbo.ts",
       "targets": {
-        "opencode": "plugins/vibe-turbo.ts"
+        "opencode": "plugins/vibe-turbo.ts",
+        "cloudcli": "agent-plugins/vibe-turbo.ts"
       },
       "sha256": "95e2c95afe8ab2bb24fc40a64cf8eaf5cc2d98ed577f1144cd1523970c8b5029"
     },

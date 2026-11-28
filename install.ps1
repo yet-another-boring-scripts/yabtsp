@@ -5,14 +5,15 @@
 .DESCRIPTION
   OpenCode gets the whole pack: plugins, skills and state seeds.
   Claude Code, Codex and Cursor get the two skills (ponytail, unslop) in their user-level skills folder.
-  An agent counts as "found" when its config folder exists (~\.config\opencode, ~\.claude, ~\.codex, ~\.cursor).
+  CloudCLI (the YABCCF fork) gets the plugins in ~\.cloudcli\agent-plugins, where it runs them inside Claude Code chats.
+  An agent counts as "found" when its config folder exists (~\.config\opencode, ~\.claude, ~\.codex, ~\.cursor, ~\.cloudcli).
 
   Nothing outside your user profile is touched and no admin rights are needed. Every file is downloaded and checked
   against manifest.json (SHA-256) before anything is written. A file you edited that would be replaced is copied to
   ~\.yaoofp\backup first. State seeds (pitfalls, ponytail level) are only created when missing.
 
 .PARAMETER Agent
-  opencode, claude, codex, cursor or all (comma separated). Default: every agent found on this machine.
+  opencode, claude, codex, cursor, cloudcli or all (comma separated). Default: every agent found on this machine.
 
 .PARAMETER Source
   Where manifest.json and the files come from: an https URL, an http URL on this machine, or a local folder.
@@ -58,6 +59,7 @@ param(
         claude   = Join-Path $userHome '.claude'
         codex    = Join-Path $userHome '.codex'
         cursor   = Join-Path $userHome '.cursor'
+        cloudcli = Join-Path $userHome '.cloudcli'
     }
 
     function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }

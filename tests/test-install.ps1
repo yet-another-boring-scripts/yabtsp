@@ -109,8 +109,9 @@ try {
 
     Write-Host '7. naming an agent installs even when its folder is missing; unknown names fail'
     $p7 = New-Profile 'p7' @()
-    $r = Invoke-Install $url $p7 @{ YAOOFP_AGENT = 'codex,cursor' }
+    $r = Invoke-Install $url $p7 @{ YAOOFP_AGENT = 'codex,cursor,cloudcli' }
     Check ($r.Code -eq 0 -and (Test-Path (Join-Path $p7 '.codex\skills\ponytail\SKILL.md')) -and (Test-Path (Join-Path $p7 '.cursor\skills\unslop\SKILL.md'))) 'Codex and Cursor skills created'
+    Check ((@(Get-ChildItem (Join-Path $p7 '.cloudcli\agent-plugins') -Filter *.ts -ErrorAction SilentlyContinue)).Count -eq $plugins.Count -and -not (Test-Path (Join-Path $p7 '.cloudcli\skills'))) 'CloudCLI got the plugins in agent-plugins and no skills'
     Check (-not (Test-Path (Join-Path $p7 '.config\opencode'))) 'OpenCode was not touched'
     $r = Invoke-Install $url $p7 @{ YAOOFP_AGENT = 'vscode' }
     Check ($r.Code -ne 0 -and $r.Out -match "Unknown agent 'vscode'") 'unknown agent rejected'

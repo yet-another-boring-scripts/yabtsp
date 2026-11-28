@@ -18,14 +18,22 @@ hashes in `manifest.json` before anything is written.
 | Claude Code | `~\.claude\skills` | `ponytail` and `unslop` skills |
 | Codex | `~\.codex\skills` | `ponytail` and `unslop` skills |
 | Cursor | `~\.cursor\skills` | `ponytail` and `unslop` skills |
+| CloudCLI ([YABCCF](https://github.com/yet-another-boring-scripts/YABCCF)) | `~\.cloudcli\agent-plugins` | the 9 plugins, run inside Claude Code chats |
 
 The token-saving parts (output pruning, cache-stable system prompt, smart outline reads, error peek) are plugins
-built on OpenCode's plugin hooks, so only OpenCode gets them. The skills are plain `SKILL.md` instructions.
+built on OpenCode's plugin hooks, so only OpenCode and the YABCCF fork (which hosts OpenCode-style plugins for Claude
+Code) get them. The skills are plain `SKILL.md` instructions.
+
+On a Linux server running YABCCF, install the plugins without PowerShell:
+
+```sh
+mkdir -p ~/.cloudcli/agent-plugins && curl -fsSL https://github.com/yet-another-boring-scripts/yaoofp/archive/refs/heads/main.tar.gz | tar xz --strip-components=2 -C ~/.cloudcli/agent-plugins yaoofp-main/plugins
+```
 
 With no options the installer picks every agent whose config folder exists. Name agents to install anyway:
 
 ```powershell
-$env:YAOOFP_AGENT = 'claude,codex'        # opencode, claude, codex, cursor, all
+$env:YAOOFP_AGENT = 'claude,codex'        # opencode, claude, codex, cursor, cloudcli, all
 irm https://raw.githubusercontent.com/yet-another-boring-scripts/yaoofp/main/install.ps1 | iex
 ```
 
@@ -35,7 +43,7 @@ Through `irm | iex` options are environment variables; when you run the download
 
 | Environment variable | Parameter | |
 |---|---|---|
-| `YAOOFP_AGENT` | `-Agent` | `opencode`, `claude`, `codex`, `cursor`, `all` (comma separated) |
+| `YAOOFP_AGENT` | `-Agent` | `opencode`, `claude`, `codex`, `cursor`, `cloudcli`, `all` (comma separated) |
 | `YAOOFP_DRYRUN=1` | `-DryRun` | show what would change, write nothing |
 | `YAOOFP_UNINSTALL=1` | `-Uninstall` | remove what this installer wrote |
 | `YAOOFP_SOURCE` | `-Source` | another https URL, a `http://127.0.0.1` URL or a local folder (for a fork or offline use) |
