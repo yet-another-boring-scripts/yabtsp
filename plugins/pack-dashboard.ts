@@ -129,6 +129,8 @@ export interface YabtspSettings {
   minCharsToPrune: number
   dedupReads: boolean
   cleanShellNoise: boolean
+  // Claude Code only (CloudCLI sets CLAUDE_CODE_AUTO_COMPACT_WINDOW from it): compact the chat earlier. 0 = Claude's own default.
+  contextCap: number
   autoTypecheck: boolean
   slopGuard: boolean
   unslopRulesInContext: boolean
@@ -153,7 +155,7 @@ interface DashboardState {
   flushTimer: ReturnType<typeof setTimeout> | null
 }
 
-const VERSION = "1.1.0"
+const VERSION = "1.2.0"
 const PORT = 1487
 const HOST = "127.0.0.1"
 const CONFIG_DIR = path.join(os.homedir(), ".config", "opencode")
@@ -200,6 +202,7 @@ const DEFAULT_SETTINGS: YabtspSettings = {
   minCharsToPrune: 120,
   dedupReads: true,
   cleanShellNoise: true,
+  contextCap: 200_000,
   autoTypecheck: true,
   slopGuard: true,
   unslopRulesInContext: true,
@@ -211,8 +214,8 @@ const DEFAULT_SETTINGS: YabtspSettings = {
 
 // The two presets of the settings panel; /api/preset applies them from other front ends (the CloudCLI plugin dialog).
 const PRESETS: Record<"save-money" | "save-tokens", Partial<YabtspSettings>> = {
-  "save-money": { optimizationPreset: "save-money", ponytailLevel: "full", pruneMode: "batch", pruneBatchSize: 15, rtkCompress: true, smartOutlineRead: true, keepLastOutputs: 5, dedupReads: true, cleanShellNoise: true },
-  "save-tokens": { optimizationPreset: "save-tokens", ponytailLevel: "caveman", pruneMode: "sliding", pruneBatchSize: 15, rtkCompress: true, smartOutlineRead: true, keepLastOutputs: 5, dedupReads: true, cleanShellNoise: true },
+  "save-money": { optimizationPreset: "save-money", ponytailLevel: "full", pruneMode: "batch", pruneBatchSize: 15, rtkCompress: true, smartOutlineRead: true, keepLastOutputs: 5, dedupReads: true, cleanShellNoise: true, contextCap: 200_000 },
+  "save-tokens": { optimizationPreset: "save-tokens", ponytailLevel: "caveman", pruneMode: "sliding", pruneBatchSize: 15, rtkCompress: true, smartOutlineRead: true, keepLastOutputs: 5, dedupReads: true, cleanShellNoise: true, contextCap: 150_000 },
 }
 
 const G = globalThis as Record<string, unknown>
@@ -268,6 +271,12 @@ function sanitizeSettings(raw: Partial<YabtspSettings>): YabtspSettings {
       ? Math.max(1, Math.min(1000, Math.round(raw.manualTokPerSec)))
       : DEFAULT_SETTINGS.manualTokPerSec
 
+  // 0 turns it off; anything else is clamped to a sane window (below ~60K the compaction fires on every other turn)
+  const contextCap =
+    typeof raw.contextCap === "number" && Number.isFinite(raw.contextCap)
+      ? raw.contextCap <= 0 ? 0 : Math.max(60_000, Math.min(1_000_000, Math.round(raw.contextCap)))
+      : DEFAULT_SETTINGS.contextCap
+
   const base: YabtspSettings = {
     optimizationPreset: preset,
     ponytailLevel: level,
@@ -279,6 +288,7 @@ function sanitizeSettings(raw: Partial<YabtspSettings>): YabtspSettings {
     minCharsToPrune,
     dedupReads: raw.dedupReads !== false,
     cleanShellNoise: raw.cleanShellNoise !== false,
+    contextCap,
     autoTypecheck: raw.autoTypecheck !== false,
     slopGuard: raw.slopGuard !== false,
     unslopRulesInContext: raw.unslopRulesInContext !== false,
@@ -1230,7 +1240,8 @@ function ensureHttpServer() {
         try {
           const parsed = JSON.parse(body || "{}") as Partial<YabtspSettings>
           const state = getState()
-          state.settings = sanitizeSettings(parsed)
+          // The panel form does not know contextCap (it is set from CloudCLI), so a save from it must not reset the value.
+          state.settings = sanitizeSettings({ contextCap: state.settings.contextCap, ...parsed })
           saveSettings(state.settings)
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
           res.end(JSON.stringify({ ok: true, settings: state.settings }))

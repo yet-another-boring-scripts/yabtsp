@@ -22,7 +22,7 @@ const PLUGIN_FILES = [
 // 1. Validate pack-dashboard.ts source has no timeSaved remnants and declares the current version
 const dashSrc = fs.readFileSync(path.join(PLUGINS_DIR, "pack-dashboard.ts"), "utf8")
 assert.ok(!/timeSavedSec|totalTimeSavedSec|Time saved|Chat Time Saved/i.test(dashSrc), "No timeSaved remnants allowed in pack-dashboard.ts")
-assert.ok(dashSrc.includes('const VERSION = "1.1.0"'), "pack-dashboard.ts must declare VERSION = 1.1.0")
+assert.ok(dashSrc.includes('const VERSION = "1.2.0"'), "pack-dashboard.ts must declare VERSION = 1.2.0")
 
 // 2. Load & setup every plugin against a mock OpenCode V2 PluginContext
 const contextHooks = []
@@ -82,15 +82,15 @@ function invokeHandler(url, method = "GET") {
 }
 const htmlRes = invokeHandler("/")
 assert.equal(htmlRes.status, 200)
-assert.ok(htmlRes.body.includes("yabtsp") && htmlRes.body.includes("v1.1.0"), "Served HTML must contain yabtsp v1.1.0")
+assert.ok(htmlRes.body.includes("yabtsp") && htmlRes.body.includes("v1.2.0"), "Served HTML must contain yabtsp v1.2.0")
 assert.ok(!/Time saved|Chat Time Saved/i.test(htmlRes.body), "Served HTML must not contain Time saved")
 const scriptMatch = htmlRes.body.match(/<script>([\s\S]*?)<\/script>/)
 assert.ok(scriptMatch, "Served HTML <script> must exist")
 new vm.Script(scriptMatch[1])
 const apiRes = JSON.parse(invokeHandler("/api/state").body)
-assert.equal(apiRes.version, "1.1.0")
+assert.equal(apiRes.version, "1.2.0")
 assert.equal(apiRes.timeSavedSec, undefined)
-console.log("[PASS] pack-dashboard.ts: served HTML <script> parses cleanly, /api/state v1.1.0, zero timeSaved")
+console.log("[PASS] pack-dashboard.ts: served HTML <script> parses cleanly, /api/state v1.2.0, zero timeSaved")
 
 // 3. Verify caveman mode in ponytail.ts via /ponytail caveman prompt hook
 const prevLevel = bus.getSettings().ponytailLevel || "full"

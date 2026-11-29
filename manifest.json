@@ -1,6 +1,6 @@
 {
   "name": "yabtsp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "files": [
     {
       "src": "plugins/auto-typecheck.ts",
@@ -16,7 +16,7 @@
         "opencode": "plugins/command-filters.ts",
         "cloudcli": "agent-plugins/command-filters.ts"
       },
-      "sha256": "f9081d35f5639ad172b25923a78b7800886f0ad0ccb26a84b3147a05fe6a328f"
+      "sha256": "25bb363fcbff285cf51035601e15fa2af66734fff7f787b419234e9d014f37a1"
     },
     {
       "src": "plugins/global-pitfalls.ts",
@@ -40,7 +40,7 @@
         "opencode": "plugins/pack-dashboard.ts",
         "cloudcli": "agent-plugins/pack-dashboard.ts"
       },
-      "sha256": "b0831b6a3db78c56d82336ff04ca17767d5ef79a2ce358373d124ecf3b56b700"
+      "sha256": "b172d48484bba0d18060694513d87b653a7edfed2e88507e24440976632f9179"
     },
     {
       "src": "plugins/ponytail.ts",

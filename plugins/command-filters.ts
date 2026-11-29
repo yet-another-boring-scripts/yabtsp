@@ -133,8 +133,17 @@ const RULES: Rule[] = [
     // `ls -l`, `find` and `tree` grow with the directory, not with what the agent asked.
     name: "file listing",
     test: /(?:^|[\s;&|])(?:ls\s+-[a-zA-Z]*[lR]|find\s|tree\b|dir\s)/,
-    run: (lines) =>
-      lines.length > 150 ? [...lines.slice(0, 100), `[${lines.length - 120} more entries omitted]`, ...lines.slice(-20)] : null,
+    run: (lines) => {
+      if (lines.length <= 150) return null
+      // Counting is what agents most often ask a listing for, so the marker carries the counts by file type of ALL entries.
+      const types = new Map<string, number>()
+      for (const l of lines) {
+        const m = /\.([A-Za-z0-9]{1,8})$/.exec(l.trim())
+        if (m) types.set(m[1].toLowerCase(), (types.get(m[1].toLowerCase()) ?? 0) + 1)
+      }
+      const counts = [...types].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([e, n]) => `${n} .${e}`).join(", ")
+      return [...lines.slice(0, 100), `[${lines.length - 120} more entries omitted; all ${lines.length} entries${counts ? `: ${counts}` : ""}]`, ...lines.slice(-20)]
+    },
   },
   {
     // Big JSON (curl, gh api, kubectl -o json): structure and the first items instead of every item.

@@ -34,6 +34,66 @@ is saved is included). Not a simulation:
 Characters are not dollars. What you save depends on how often a session produces output like this. Shortened output
 also stays out of the context for every later turn, which is where most of the cost builds up.
 
+### Measured in real Claude Code sessions
+
+The table above counts characters. This one counts the tokens a real model was billed for, in the same kind of chat
+the pack is meant for: Claude Code driven through [YABCCF](https://github.com/yet-another-boring-scripts/YABCCF) with
+`tools/savings-bench.mjs` (in that repo), one fixture repository per run, the same prompt with and without the pack,
+three runs each, every answer checked against the known right one (all of them were right).
+
+| Task | No plugin | Filters only | Full pack |
+|---|---:|---:|---:|
+| `npm test`, 120 passing tests | 24,761 | 22,515 (-9%) | 24,069 (-3%) |
+| `node build.mjs`, 260 log lines | 26,717 | 26,755 (0%) | 25,785 (-3%) |
+| `find assets -type f`, 240 files | 28,281 | 24,006 (-15%) | 25,531 (-10%) |
+| `git log`, 70 commits | 32,938 | 34,851 (+6%) | 46,225 (+40%) |
+| six big commands one after another | 182,645 | 122,441 (-33%) | 117,614 (-36%) |
+
+Read it as follows:
+
+- **It pays off in long sessions with noisy output** (-33% to -36% for six commands) and barely moves a two-step
+  chat, where Claude Code's own ~12,000-token prompt dominates every turn.
+- **The `git log` row is noise, not a result.** The model chose its own `git log --format=...` commands in some runs
+  with the pack and in some without, and each extra command costs a whole extra turn. With three runs per cell a
+  difference like that cannot be told from luck. The filters-only column is the better guide to what the filters do.
+- **The full pack costs a little more than the filters alone** (its rules add roughly 500 tokens to every turn). Its
+  rules (`ponytail`, the slop guard, pitfalls) are there for smaller diffs and fewer repeated mistakes, which this
+  benchmark does not measure.
+- A truncated listing used to cost an extra turn when the agent needed a count (+44% on the `find` task). The marker
+  now carries the counts by file type, which is why that row is negative.
+- Failing commands are not shortened in Claude Code (see the limits below); a failing `npm test` cost 8% more with the
+  pack in the same benchmark, again within what three runs can show.
+
+How it was run: model `gemini-4-hydrogen` through an Anthropic-compatible proxy that does not do prompt caching, so
+the numbers are plain input plus output tokens, not what a Claude subscription meters. Nothing here confirms
+claims like "-50%" or "-76%"; the simulation in `tests/test_yabtsp.mjs` that prints such numbers uses invented
+turns and prices. Re-run it on your own model and tasks before relying on a number.
+
+## Claude Code: compact earlier (the setting that saves the most)
+
+In a long Claude Code chat, most of the usage is not what you type or what a command prints: it is Claude re-reading
+the entire chat on every step. In one author's real logs (959 main-thread calls) the median chat was 458,000 tokens
+long at the moment of a call, and about 77% of the usage, priced with the API's relative rates (a cached read costs
+0.1 of a fresh token), was that re-reading. A shorter chat makes every later step cheaper, and the saving is much
+bigger than anything shortening one command's output can give.
+
+Claude Code compacts the chat when it nears its window. `CLAUDE_CODE_AUTO_COMPACT_WINDOW` tells it to treat the window
+as smaller; it compacts roughly 35,000 tokens before that size (on a 1M window the same logs peaked at 965,000).
+
+- **Through CloudCLI/YABCCF** it is on by default at 200,000 and the *Compact long chats at* switch in the plugin
+  dialog changes it (150K, 200K, 300K or off). The `save-money` preset uses 200K, `save-tokens` 150K. It applies to
+  new chats. An environment variable set on the server wins over the setting.
+- **In plain Claude Code** put it in `~/.claude/settings.json` yourself:
+  `{ "env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000" } }`. The installer does not edit that file.
+
+What was measured: a chat that reads ten large files one by one used 2,313,125 input tokens without the setting and
+535,191 with a 100,000 window (four compactions, same right answer), but took 148 s instead of 76 s because each
+compaction is itself a model call. What was estimated, not measured: replaying the author's real logs with a 200,000
+cap gave about 36% of the original weighted usage (about 2.8 times more work for the same limit). That uses API prices;
+how a subscription weighs cached reads is not public, so treat it as an upper bound. The price is that a summary
+replaces the detail of the earlier part of the chat, so keep the cap higher (or off) for work that needs exact
+earlier output.
+
 ## How it keeps the agent safe
 
 - A rule only removes what the agent does not need to read again: repeated lines, the unchanged context of a diff,

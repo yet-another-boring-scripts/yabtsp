@@ -99,7 +99,13 @@ test("long file listings keep head and tail with a count", () => {
   assert.equal(r.rule, "file listing")
   assert.match(r.text, /file_0\.txt/)
   assert.match(r.text, /file_399\.txt/)
-  assert.match(r.text, /280 more entries omitted/)
+  assert.match(r.text, /280 more entries omitted; all 400 entries: 400 \.txt/)
+})
+
+test("a truncated listing still answers a count by file type", () => {
+  const find = Array.from({ length: 300 }, (_, i) => `assets/img/icon-${i}.${["png", "svg", "txt"][i % 3]}`).join("\n")
+  const r = shorten("find assets -type f", find)
+  assert.match(r.text, /all 300 entries: 100 \.png, 100 \.svg, 100 \.txt/)
 })
 
 test("big JSON keeps the structure and the first items", () => {

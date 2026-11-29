@@ -46,4 +46,12 @@ test("an unknown preset is rejected and changes nothing", async () => {
   assert.equal(state.settings.optimizationPreset, "save-money")
 })
 
+test("presets carry the Claude context cap; a panel save without it keeps the value; 0 turns it off", async () => {
+  assert.equal((await post("/api/preset", { name: "save-tokens" })).body.settings.contextCap, 150000)
+  assert.equal((await post("/api/preset", { name: "save-money" })).body.settings.contextCap, 200000)
+  assert.equal((await post("/api/settings", { optimizationPreset: "custom", pruneMode: "batch" })).body.settings.contextCap, 200000)
+  assert.equal((await post("/api/settings", { contextCap: 0 })).body.settings.contextCap, 0)
+  assert.equal((await post("/api/settings", { contextCap: 10000 })).body.settings.contextCap, 60000)
+})
+
 test.after(() => fs.rmSync(home, { recursive: true, force: true }))
