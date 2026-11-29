@@ -1,4 +1,4 @@
-interface YaoofpSettingsLike {
+interface YabtspSettingsLike {
   optimizationPreset?: "save-money" | "save-tokens" | "custom"
   pruneMode?: "batch" | "sliding"
   pruneBatchSize?: number
@@ -13,7 +13,7 @@ interface PackBus {
   bump?: (metric: string, delta?: number) => void
   logEvent?: (plugin: string, msg: string, sessionID?: string) => void
   addSessionSavings?: (sessionID: string, charsSaved: number, prunedDelta?: number, dedupDelta?: number) => void
-  getSettings?: () => YaoofpSettingsLike
+  getSettings?: () => YabtspSettingsLike
 }
 
 function getBus(): PackBus {

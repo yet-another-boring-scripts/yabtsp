@@ -16,14 +16,15 @@ const PLUGIN_FILES = [
   "smart-compaction.ts",
   "loop-guard.ts",
   "auto-typecheck.ts",
+  "command-filters.ts",
 ]
 
-// 1. Validate pack-dashboard.ts source has no timeSaved remnants and declares v1.0.0
+// 1. Validate pack-dashboard.ts source has no timeSaved remnants and declares the current version
 const dashSrc = fs.readFileSync(path.join(PLUGINS_DIR, "pack-dashboard.ts"), "utf8")
 assert.ok(!/timeSavedSec|totalTimeSavedSec|Time saved|Chat Time Saved/i.test(dashSrc), "No timeSaved remnants allowed in pack-dashboard.ts")
-assert.ok(dashSrc.includes('const VERSION = "1.0.0"'), "pack-dashboard.ts must declare VERSION = 1.0.0")
+assert.ok(dashSrc.includes('const VERSION = "1.1.0"'), "pack-dashboard.ts must declare VERSION = 1.1.0")
 
-// 2. Load & setup all 9 plugins against a mock OpenCode V2 PluginContext
+// 2. Load & setup every plugin against a mock OpenCode V2 PluginContext
 const contextHooks = []
 const compactionHooks = []
 const beforeHooks = []
@@ -81,15 +82,15 @@ function invokeHandler(url, method = "GET") {
 }
 const htmlRes = invokeHandler("/")
 assert.equal(htmlRes.status, 200)
-assert.ok(htmlRes.body.includes("yaoofp") && htmlRes.body.includes("v1.0.0"), "Served HTML must contain yaoofp v1.0.0")
+assert.ok(htmlRes.body.includes("yabtsp") && htmlRes.body.includes("v1.1.0"), "Served HTML must contain yabtsp v1.1.0")
 assert.ok(!/Time saved|Chat Time Saved/i.test(htmlRes.body), "Served HTML must not contain Time saved")
 const scriptMatch = htmlRes.body.match(/<script>([\s\S]*?)<\/script>/)
 assert.ok(scriptMatch, "Served HTML <script> must exist")
 new vm.Script(scriptMatch[1])
 const apiRes = JSON.parse(invokeHandler("/api/state").body)
-assert.equal(apiRes.version, "1.0.0")
+assert.equal(apiRes.version, "1.1.0")
 assert.equal(apiRes.timeSavedSec, undefined)
-console.log("[PASS] pack-dashboard.ts: served HTML <script> parses cleanly, /api/state v1.0.0, zero timeSaved")
+console.log("[PASS] pack-dashboard.ts: served HTML <script> parses cleanly, /api/state v1.1.0, zero timeSaved")
 
 // 3. Verify caveman mode in ponytail.ts via /ponytail caveman prompt hook
 const prevLevel = bus.getSettings().ponytailLevel || "full"
@@ -215,7 +216,8 @@ assert.ok(shellStackEv.result.output.includes("vendor/internal stack frames omit
 assert.ok(shellStackEv.result.output.includes("C:\\app\\src\\index.ts:42:11"), "RTK must preserve app stack frames")
 console.log(`[PASS] RTK vendor stacktrace collapse: ${stackLog.length} -> ${shellStackEv.result.output.length} chars`)
 
-// 7. Before vs After v1.0.0 A/B Benchmark (60 turns, Gemini 4 Hydrogen pricing with prefix caching)
+// 7. A/B SIMULATION, not a measurement of real sessions: invented token counts and prices, only meant to show that a
+// static event.system keeps the prefix cache while a changing one does not.
 // Pricing: $1.50/1M uncached input, $0.075/1M cached read, $7.50/1M output
 const PRICE_IN = 1.50 / 1e6
 const PRICE_CACHE = 0.075 / 1e6
@@ -286,11 +288,11 @@ const rawBench = simulateSession("raw")
 const preV1Bench = simulateSession("pre-v1")
 const v1Bench = simulateSession("v1")
 
-console.log("\n=== A/B BENCHMARK (60 turns, Gemini 4 Hydrogen + Prefix Cache) ===")
+console.log("\n=== A/B SIMULATION (60 turns, Gemini 4 Hydrogen + Prefix Cache) ===")
 console.log(`System prompt size: pre-v1=${preV1SysChars} chars -> v1.0.0=${v1SysChars} chars (-${Math.round((1 - v1SysChars / preV1SysChars) * 100)}%)`)
 console.log(`No plugin : ${rawBench.totalCtxTok.toLocaleString()} ctx tok | cache ${rawBench.cacheHitPct.toFixed(1)}% | in $${rawBench.inputCost.toFixed(4)} | total $${rawBench.totalCost.toFixed(4)}`)
 console.log(`Pre-v1.0.0: ${preV1Bench.totalCtxTok.toLocaleString()} ctx tok | cache ${preV1Bench.cacheHitPct.toFixed(1)}% | in $${preV1Bench.inputCost.toFixed(4)} | total $${preV1Bench.totalCost.toFixed(4)}`)
-console.log(`yaoofp v1 : ${v1Bench.totalCtxTok.toLocaleString()} ctx tok | cache ${v1Bench.cacheHitPct.toFixed(1)}% | in $${v1Bench.inputCost.toFixed(4)} | total $${v1Bench.totalCost.toFixed(4)}`)
+console.log(`yabtsp    : ${v1Bench.totalCtxTok.toLocaleString()} ctx tok | cache ${v1Bench.cacheHitPct.toFixed(1)}% | in $${v1Bench.inputCost.toFixed(4)} | total $${v1Bench.totalCost.toFixed(4)}`)
 console.log(`v1 vs pre-v1 input cost: -${((1 - v1Bench.inputCost / preV1Bench.inputCost) * 100).toFixed(1)}% | vs raw input cost: -${((1 - v1Bench.inputCost / rawBench.inputCost) * 100).toFixed(1)}%`)
 
 assert.ok(v1Bench.totalCost < preV1Bench.totalCost, "v1.0.0 must beat pre-v1.0.0 total cost")

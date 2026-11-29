@@ -1,6 +1,6 @@
 {
-  "name": "yaoofp",
-  "version": "1.0.0",
+  "name": "yabtsp",
+  "version": "1.1.0",
   "files": [
     {
       "src": "plugins/auto-typecheck.ts",
@@ -9,6 +9,14 @@
         "cloudcli": "agent-plugins/auto-typecheck.ts"
       },
       "sha256": "e9c604d0a3bdf39dba07dba00ceff72fc0beaaa3b1c720705d48b3b82b7c2610"
+    },
+    {
+      "src": "plugins/command-filters.ts",
+      "targets": {
+        "opencode": "plugins/command-filters.ts",
+        "cloudcli": "agent-plugins/command-filters.ts"
+      },
+      "sha256": "f9081d35f5639ad172b25923a78b7800886f0ad0ccb26a84b3147a05fe6a328f"
     },
     {
       "src": "plugins/global-pitfalls.ts",
@@ -32,7 +40,7 @@
         "opencode": "plugins/pack-dashboard.ts",
         "cloudcli": "agent-plugins/pack-dashboard.ts"
       },
-      "sha256": "f4d3cc2e9916fc5459729c30ef4ec84828394edbb135477c12c7ab0662744e2e"
+      "sha256": "b0831b6a3db78c56d82336ff04ca17767d5ef79a2ce358373d124ecf3b56b700"
     },
     {
       "src": "plugins/ponytail.ts",
@@ -40,7 +48,7 @@
         "opencode": "plugins/ponytail.ts",
         "cloudcli": "agent-plugins/ponytail.ts"
       },
-      "sha256": "86782ba34daade5ed1403fe9ae08a4a4e59be9e3ef4f54fb1a4bf689df7aeabc"
+      "sha256": "1994f5164c9c664d9f3b02f54cb3d9bf8019a0a69b1fad9e6cc029556337e08d"
     },
     {
       "src": "plugins/prune-tool-outputs.ts",
@@ -48,7 +56,7 @@
         "opencode": "plugins/prune-tool-outputs.ts",
         "cloudcli": "agent-plugins/prune-tool-outputs.ts"
       },
-      "sha256": "be1534ad3cc0afec52b34e346ca4c8a4d909a38bec001c108a3bab5d211311e5"
+      "sha256": "04278313e2df46fc33061ba17cd073f88cb4ba87235d0b080a31823d5ded075e"
     },
     {
       "src": "plugins/slop-and-safety-guard.ts",

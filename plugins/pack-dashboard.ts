@@ -118,7 +118,7 @@ interface EventRecord {
   sessionID?: string
 }
 
-export interface YaoofpSettings {
+export interface YabtspSettings {
   optimizationPreset: "save-money" | "save-tokens" | "custom"
   ponytailLevel: "lite" | "full" | "ultra" | "caveman" | "off"
   pruneMode: "batch" | "sliding"
@@ -145,7 +145,7 @@ interface DashboardState {
   tokPerSecSamples: number[]
   avgTokPerSec: number
   hasEventStream: boolean
-  settings: YaoofpSettings
+  settings: YabtspSettings
   sessions: Map<string, SessionState>
   events: EventRecord[]
   nextEventId: number
@@ -153,12 +153,19 @@ interface DashboardState {
   flushTimer: ReturnType<typeof setTimeout> | null
 }
 
-const VERSION = "1.0.0"
+const VERSION = "1.1.0"
 const PORT = 1487
 const HOST = "127.0.0.1"
 const CONFIG_DIR = path.join(os.homedir(), ".config", "opencode")
 const STATS_FILE = path.join(CONFIG_DIR, "pack-stats.json")
-const SETTINGS_FILE = path.join(CONFIG_DIR, "yaoofp-settings.json")
+const SETTINGS_FILE = path.join(CONFIG_DIR, "yabtsp-settings.json")
+// The settings file was called yaoofp-settings.json before the rename: carry it over once.
+const LEGACY_SETTINGS_FILE = path.join(CONFIG_DIR, "yaoofp-settings.json")
+try {
+  if (!fs.existsSync(SETTINGS_FILE) && fs.existsSync(LEGACY_SETTINGS_FILE)) fs.copyFileSync(LEGACY_SETTINGS_FILE, SETTINGS_FILE)
+} catch {
+  // read-only config dir: the defaults apply
+}
 const PITFALLS_FILE = path.join(CONFIG_DIR, "pitfalls.json")
 const PONYTAIL_FILE = path.join(CONFIG_DIR, ".ponytail-active")
 
@@ -182,7 +189,7 @@ const DEFAULT_METRICS: Record<string, number> = {
   unverifiedNudges: 0,
 }
 
-const DEFAULT_SETTINGS: YaoofpSettings = {
+const DEFAULT_SETTINGS: YabtspSettings = {
   optimizationPreset: "save-money",
   ponytailLevel: "full",
   pruneMode: "batch",
@@ -202,9 +209,15 @@ const DEFAULT_SETTINGS: YaoofpSettings = {
   manualTokPerSec: 45,
 }
 
+// The two presets of the settings panel; /api/preset applies them from other front ends (the CloudCLI plugin dialog).
+const PRESETS: Record<"save-money" | "save-tokens", Partial<YabtspSettings>> = {
+  "save-money": { optimizationPreset: "save-money", ponytailLevel: "full", pruneMode: "batch", pruneBatchSize: 15, rtkCompress: true, smartOutlineRead: true, keepLastOutputs: 5, dedupReads: true, cleanShellNoise: true },
+  "save-tokens": { optimizationPreset: "save-tokens", ponytailLevel: "caveman", pruneMode: "sliding", pruneBatchSize: 15, rtkCompress: true, smartOutlineRead: true, keepLastOutputs: 5, dedupReads: true, cleanShellNoise: true },
+}
+
 const G = globalThis as Record<string, unknown>
 
-function readPonytailFile(): YaoofpSettings["ponytailLevel"] {
+function readPonytailFile(): YabtspSettings["ponytailLevel"] {
   try {
     if (fs.existsSync(PONYTAIL_FILE)) {
       const v = fs.readFileSync(PONYTAIL_FILE, "utf8").trim().toLowerCase()
@@ -216,7 +229,7 @@ function readPonytailFile(): YaoofpSettings["ponytailLevel"] {
   return "full"
 }
 
-function sanitizeSettings(raw: Partial<YaoofpSettings>): YaoofpSettings {
+function sanitizeSettings(raw: Partial<YabtspSettings>): YabtspSettings {
   const preset =
     raw.optimizationPreset === "save-money" ||
     raw.optimizationPreset === "save-tokens" ||
@@ -255,7 +268,7 @@ function sanitizeSettings(raw: Partial<YaoofpSettings>): YaoofpSettings {
       ? Math.max(1, Math.min(1000, Math.round(raw.manualTokPerSec)))
       : DEFAULT_SETTINGS.manualTokPerSec
 
-  const base: YaoofpSettings = {
+  const base: YabtspSettings = {
     optimizationPreset: preset,
     ponytailLevel: level,
     pruneMode,
@@ -292,10 +305,10 @@ function sanitizeSettings(raw: Partial<YaoofpSettings>): YaoofpSettings {
   return base
 }
 
-function loadSettings(): YaoofpSettings {
+function loadSettings(): YabtspSettings {
   try {
     if (fs.existsSync(SETTINGS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")) as Partial<YaoofpSettings>
+      const parsed = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")) as Partial<YabtspSettings>
       return sanitizeSettings({ ...parsed, ponytailLevel: parsed.ponytailLevel ?? readPonytailFile() })
     }
   } catch {
@@ -304,7 +317,7 @@ function loadSettings(): YaoofpSettings {
   return sanitizeSettings({ ...DEFAULT_SETTINGS, ponytailLevel: readPonytailFile() })
 }
 
-function saveSettings(settings: YaoofpSettings) {
+function saveSettings(settings: YabtspSettings) {
   try {
     fs.mkdirSync(CONFIG_DIR, { recursive: true })
     fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2), "utf8")
@@ -509,7 +522,7 @@ function ensureBus() {
         s.unverifiedFiles = patch.unverifiedFiles.filter((x): x is string => typeof x === "string")
       }
     },
-    getSettings(): YaoofpSettings {
+    getSettings(): YabtspSettings {
       state.settings = loadSettings()
       return state.settings
     },
@@ -709,7 +722,7 @@ const DASHBOARD_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>yaoofp v1.0.0 — OpenCode Monitor (localhost:1487)</title>
+  <title>yabtsp v${VERSION} — OpenCode Monitor (localhost:1487)</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -817,7 +830,7 @@ const DASHBOARD_HTML = `<!doctype html>
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-row">
-          <span class="brand-name"><span class="pulse"></span>yaoofp <span style="font-size:11px;color:var(--muted);font-weight:500;">v1.0.0</span></span>
+          <span class="brand-name"><span class="pulse"></span>yabtsp <span style="font-size:11px;color:var(--muted);font-weight:500;">v${VERSION}</span></span>
           <span class="pill" id="sidePonytail">full</span>
         </div>
         <span class="brand-sub">yet another one opencode useful plugin</span>
@@ -973,7 +986,7 @@ const DASHBOARD_HTML = `<!doctype html>
       document.getElementById('viewRoot').innerHTML = kpis
         + '<div class="grid-2">'
         + '<div class="card"><div class="card-h"><span>Recent Chats (click for full stats)</span><span>showing ' + Math.min(6, sessions.length) + '</span></div>' + sessHtml + '</div>'
-        + '<div class="card"><div class="card-h"><span>Module Telemetry</span><span>yaoofp v1.0.0</span></div><div class="kv-table">' + rows + '</div></div>'
+        + '<div class="card"><div class="card-h"><span>Module Telemetry</span><span>yabtsp v${VERSION}</span></div><div class="kv-table">' + rows + '</div></div>'
         + '</div>';
     }
 
@@ -1038,29 +1051,9 @@ const DASHBOARD_HTML = `<!doctype html>
         }
       }
 
-      document.getElementById('presetMoneyBtn').onclick = () => savePayload({
-        optimizationPreset: 'save-money',
-        ponytailLevel: 'full',
-        pruneMode: 'batch',
-        pruneBatchSize: 15,
-        rtkCompress: true,
-        smartOutlineRead: true,
-        keepLastOutputs: 5,
-        dedupReads: true,
-        cleanShellNoise: true,
-      });
+      document.getElementById('presetMoneyBtn').onclick = () => savePayload(${JSON.stringify(PRESETS["save-money"])});
 
-      document.getElementById('presetTokensBtn').onclick = () => savePayload({
-        optimizationPreset: 'save-tokens',
-        ponytailLevel: 'caveman',
-        pruneMode: 'sliding',
-        pruneBatchSize: 15,
-        rtkCompress: true,
-        smartOutlineRead: true,
-        keepLastOutputs: 5,
-        dedupReads: true,
-        cleanShellNoise: true,
-      });
+      document.getElementById('presetTokensBtn').onclick = () => savePayload(${JSON.stringify(PRESETS["save-tokens"])});
 
       document.getElementById('saveSettingsBtn').onclick = () => savePayload({
         optimizationPreset: 'custom',
@@ -1235,9 +1228,31 @@ function ensureHttpServer() {
       })
       req.on("end", () => {
         try {
-          const parsed = JSON.parse(body || "{}") as Partial<YaoofpSettings>
+          const parsed = JSON.parse(body || "{}") as Partial<YabtspSettings>
           const state = getState()
           state.settings = sanitizeSettings(parsed)
+          saveSettings(state.settings)
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
+          res.end(JSON.stringify({ ok: true, settings: state.settings }))
+        } catch {
+          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" })
+          res.end(JSON.stringify({ ok: false }))
+        }
+      })
+      return
+    }
+    if (urlPath === "/api/preset" && req.method === "POST") {
+      let body = ""
+      req.on("data", (chunk) => {
+        body += String(chunk)
+        if (body.length > 1024) req.destroy()
+      })
+      req.on("end", () => {
+        try {
+          const name = (JSON.parse(body || "{}") as { name?: string }).name
+          if (name !== "save-money" && name !== "save-tokens") throw new Error("unknown preset")
+          const state = getState()
+          state.settings = sanitizeSettings({ ...state.settings, ...PRESETS[name] })
           saveSettings(state.settings)
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
           res.end(JSON.stringify({ ok: true, settings: state.settings }))

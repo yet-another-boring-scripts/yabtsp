@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Installs yaoofp (yet another one opencode useful plugin) and its skills into your coding agents.
+  Installs yabtsp (Yet Another Boring Token Shortening Plugin) and its skills into your coding agents.
 
 .DESCRIPTION
   OpenCode gets the whole pack: plugins, skills and state seeds.
@@ -10,7 +10,7 @@
 
   Nothing outside your user profile is touched and no admin rights are needed. Every file is downloaded and checked
   against manifest.json (SHA-256) before anything is written. A file you edited that would be replaced is copied to
-  ~\.yaoofp\backup first. State seeds (pitfalls, ponytail level) are only created when missing.
+  ~\.yabtsp\backup first. State seeds (pitfalls, ponytail level) are only created when missing.
 
 .PARAMETER Agent
   opencode, claude, codex, cursor, cloudcli or all (comma separated). Default: every agent found on this machine.
@@ -25,12 +25,12 @@
   Remove the files this installer wrote. Files you edited are kept.
 
 .EXAMPLE
-  irm https://raw.githubusercontent.com/yet-another-boring-scripts/yaoofp/main/install.ps1 | iex
+  irm https://raw.githubusercontent.com/yet-another-boring-scripts/yabtsp/main/install.ps1 | iex
 
 .EXAMPLE
   # Through "irm | iex" options are passed as environment variables:
-  $env:YAOOFP_AGENT = 'claude,codex'; $env:YAOOFP_DRYRUN = '1'
-  irm https://raw.githubusercontent.com/yet-another-boring-scripts/yaoofp/main/install.ps1 | iex
+  $env:YABTSP_AGENT = 'claude,codex'; $env:YABTSP_DRYRUN = '1'
+  irm https://raw.githubusercontent.com/yet-another-boring-scripts/yabtsp/main/install.ps1 | iex
 #>
 [CmdletBinding()]
 param(
@@ -48,10 +48,13 @@ param(
     $ProgressPreference = 'SilentlyContinue'   # the progress bar makes Invoke-WebRequest very slow in Windows PowerShell 5.1
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 
-    $DefaultSource = 'https://raw.githubusercontent.com/yet-another-boring-scripts/yaoofp/main'
+    $DefaultSource = 'https://raw.githubusercontent.com/yet-another-boring-scripts/yabtsp/main'
     $sep = [IO.Path]::DirectorySeparatorChar
     $userHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
-    $stateDir = Join-Path $userHome '.yaoofp'
+    $stateDir = Join-Path $userHome '.yabtsp'
+    # The state folder was called .yaoofp before the rename: move it once so uninstall still finds what was installed.
+    $oldStateDir = Join-Path $userHome '.yaoofp'
+    if ((Test-Path -LiteralPath $oldStateDir) -and -not (Test-Path -LiteralPath $stateDir)) { Move-Item -LiteralPath $oldStateDir -Destination $stateDir }
     $stateFile = Join-Path $stateDir 'installed.json'
 
     $agents = [ordered]@{
@@ -62,14 +65,20 @@ param(
         cloudcli = Join-Path $userHome '.cloudcli'
     }
 
+    # Options from the environment: YABTSP_<NAME>, or the pre-rename YAOOFP_<NAME>.
+    function Get-Opt([string]$name) {
+        $v = [Environment]::GetEnvironmentVariable("YABTSP_$name")
+        if (-not $v) { $v = [Environment]::GetEnvironmentVariable("YAOOFP_$name") }
+        $v
+    }
     function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }
     function Get-Sha([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
     function Test-Rel([string]$p) { ($p -match '^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$') -and ($p -notmatch '(^|/)\.\.?(/|$)') }
     function ConvertTo-LocalPath([string]$rel) { $rel -replace '/', $sep }
 
     # Options: parameters win, then environment variables (the only way to pass options through "irm | iex").
-    $dry = $DryRunArg -or ($env:YAOOFP_DRYRUN -in @('1', 'true'))
-    $uninstall = $UninstallArg -or ($env:YAOOFP_UNINSTALL -in @('1', 'true'))
+    $dry = $DryRunArg -or ((Get-Opt 'DRYRUN') -in @('1', 'true'))
+    $uninstall = $UninstallArg -or ((Get-Opt 'UNINSTALL') -in @('1', 'true'))
 
     # ---------- uninstall ----------
     if ($uninstall) {
@@ -96,18 +105,18 @@ param(
 
     # ---------- pick agents ----------
     $names = @($agents.Keys)
-    if (-not $AgentArg -and $env:YAOOFP_AGENT) { $AgentArg = @($env:YAOOFP_AGENT -split '[,;\s]+' | Where-Object { $_ }) }
+    if (-not $AgentArg -and (Get-Opt 'AGENT')) { $AgentArg = @((Get-Opt 'AGENT') -split '[,;\s]+' | Where-Object { $_ }) }
     if ($AgentArg) {
         $want = @($AgentArg | ForEach-Object { "$_".ToLowerInvariant() })
         foreach ($a in $want) { if ($a -ne 'all' -and $a -notin $names) { throw "Unknown agent '$a'. Use: $($names -join ', '), all." } }
         $selected = if ($want -contains 'all') { $names } else { @($names | Where-Object { $_ -in $want }) }
     } else {
         $selected = @($names | Where-Object { Test-Path -LiteralPath $agents[$_] })
-        if (-not $selected) { throw "No supported agent found (looked for: $(($names | ForEach-Object { $agents[$_] }) -join ', ')). Name one explicitly, e.g. `$env:YAOOFP_AGENT='claude'." }
+        if (-not $selected) { throw "No supported agent found (looked for: $(($names | ForEach-Object { $agents[$_] }) -join ', ')). Name one explicitly, e.g. `$env:YABTSP_AGENT='claude'." }
     }
 
     # ---------- source ----------
-    $src = if ($SourceArg) { $SourceArg } elseif ($env:YAOOFP_SOURCE) { $env:YAOOFP_SOURCE } else { $DefaultSource }
+    $src = if ($SourceArg) { $SourceArg } elseif (Get-Opt 'SOURCE') { Get-Opt 'SOURCE' } else { $DefaultSource }
     $src = $src.TrimEnd('/', '\')
     $isUrl = $src -match '^https?://'
     if ($isUrl) {
@@ -132,7 +141,7 @@ param(
         # ---------- manifest (data from the network: every path is validated) ----------
         Get-Part 'manifest.json' (Join-Path $tmp 'manifest.json')
         $m = Get-Content -LiteralPath (Join-Path $tmp 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($m.name -ne 'yaoofp' -or -not $m.files) { throw 'manifest.json is not a yaoofp manifest.' }
+        if ($m.name -ne 'yabtsp' -or -not $m.files) { throw 'manifest.json is not a yabtsp manifest.' }
         foreach ($f in @($m.files)) {
             if (-not (Test-Rel $f.src)) { throw "Unsafe path in manifest: $($f.src)" }
             if ($f.sha256 -notmatch '^[0-9a-f]{64}$') { throw "Bad checksum for $($f.src) in manifest." }
@@ -203,12 +212,12 @@ param(
             Set-Content -LiteralPath $stateFile -Value (ConvertTo-Json -InputObject @{ version = $m.version; files = @($recorded.Values) } -Depth 4) -Encoding UTF8
         }
         Say ''
-        Say "yaoofp v$($m.version): $($counts.install) installed, $($counts.update) updated, $($counts.unchanged) unchanged, $($counts.kept) kept - agents: $($selected -join ', ')" Green
+        Say "yabtsp v$($m.version): $($counts.install) installed, $($counts.update) updated, $($counts.unchanged) unchanged, $($counts.kept) kept - agents: $($selected -join ', ')" Green
         if ($dry) { Say 'Dry run: nothing was written.' Yellow; return }
         if ($backedUp) { Say "Files you had changed were saved in $(Join-Path (Join-Path $stateDir 'backup') $stamp)" Yellow }
         Say 'Restart the agent(s) to load it.'
         if ('opencode' -in $selected) { Say 'OpenCode dashboard: http://127.0.0.1:1487' }
-        Say 'Remove it again with: $env:YAOOFP_UNINSTALL = ''1''; irm <this script> | iex'
+        Say 'Remove it again with: $env:YABTSP_UNINSTALL = ''1''; irm <this script> | iex'
     } finally {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }

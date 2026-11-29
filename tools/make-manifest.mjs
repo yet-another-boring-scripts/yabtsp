@@ -23,7 +23,7 @@ for (const f of files) f.sha256 = sha(f.src)
 
 const version = /const VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "plugins", "pack-dashboard.ts"), "utf8"))?.[1]
 if (!version) throw new Error("VERSION not found in plugins/pack-dashboard.ts")
-const text = `${JSON.stringify({ name: "yaoofp", version, files }, null, 2)}\n`
+const text = `${JSON.stringify({ name: "yabtsp", version, files }, null, 2)}\n`
 
 const target = path.join(ROOT, "manifest.json")
 if (process.argv.includes("--check")) {

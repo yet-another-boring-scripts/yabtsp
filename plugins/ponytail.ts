@@ -40,7 +40,14 @@ type PonytailLevel = "lite" | "full" | "ultra" | "caveman"
 
 const CONFIG_DIR = path.join(os.homedir(), ".config", "opencode")
 const STATE_FILE = path.join(CONFIG_DIR, ".ponytail-active")
-const SETTINGS_FILE = path.join(CONFIG_DIR, "yaoofp-settings.json")
+const SETTINGS_FILE = path.join(CONFIG_DIR, "yabtsp-settings.json")
+// The settings file was called yaoofp-settings.json before the rename: carry it over once.
+const LEGACY_SETTINGS_FILE = path.join(CONFIG_DIR, "yaoofp-settings.json")
+try {
+  if (!fs.existsSync(SETTINGS_FILE) && fs.existsSync(LEGACY_SETTINGS_FILE)) fs.copyFileSync(LEGACY_SETTINGS_FILE, SETTINGS_FILE)
+} catch {
+  // read-only config dir: the defaults apply
+}
 const VALID_LEVELS = new Set<PonytailLevel>(["lite", "full", "ultra", "caveman"])
 const DEFAULT_LEVEL: PonytailLevel = "full"
 
