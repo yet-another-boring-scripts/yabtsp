@@ -30,7 +30,7 @@ interface PackBus {
   getSettings?: () => { rtkCompress?: boolean }
 }
 
-type Rule = { name: string; test: RegExp; run: (lines: string[]) => string[] | null }
+type Rule = { name: string; test: RegExp; minChars?: number; run: (lines: string[]) => string[] | null }
 
 const MIN_CHARS = 1200 // below this a rule cannot pay for the footer
 const MIN_SAVED_RATIO = 0.15
@@ -62,6 +62,74 @@ function collapse(lines: string[], noise: RegExp, label: string, minRun = 3): st
     }
   }
   flush()
+  return out
+}
+
+// ---- ping: several hosts in one command become one line ----
+type Probe = { host: string; sent: number; recv: number; avg?: number; unreachable: boolean; noDns: boolean }
+
+// First line of one host's block (Linux/macOS, Windows English, Windows Russian). Group 1 is the host as the user typed it.
+// Case matters: Windows' "Ping statistics for ..." must not read as a block start.
+const PING_HEAD = /^(?:PING6?|Pinging|Обмен пакетами с)\s+([^\s\[(]+)/
+const PING_NO_DNS = [
+  /^ping6?: (?:cannot resolve )?([^\s:]+): (?:Name or service not known|Temporary failure in name resolution|Unknown host|nodename nor servname provided)/i,
+  /^ping6?: unknown host (\S+)/i,
+  /^Ping request could not find host (\S+?)\.(?:\s|$)/i,
+  /^Не удалось обнаружить узел (\S+?)\.(?:\s|$)/i,
+]
+// Every other line a ping prints. A line that matches none of these is not ours and stays in the output.
+const PING_BODY = /bytes from|Reply from|Ответ от|icmp_seq|Request timed out|Превышен интервал|[Dd]estination (?:host|net) unreachable|Заданный узел недоступен|ping statistics|Ping statistics for|Статистика Ping|packets transmitted|Packets:|Пакетов:|^\s*\(\d+% (?:loss|потерь)|^(?:rtt|round-trip) |Approximate round trip|Приблизительное время|Minimum =|Минимальное =/
+
+function readPingLine(p: Probe, line: string): void {
+  const sent = /(\d+) packets transmitted, (\d+)(?: packets)? received/.exec(line) ?? /Sent = (\d+), Received = (\d+)/i.exec(line) ?? /отправлено = (\d+), получено = (\d+)/i.exec(line)
+  if (sent) {
+    p.sent = Number(sent[1])
+    p.recv = Number(sent[2])
+  }
+  const avg = /^(?:rtt|round-trip)[^=]*=\s*[\d.]+\/([\d.]+)\//.exec(line) ?? /Average = (\d+)\s*ms/i.exec(line) ?? /Среднее = (\d+)\s*мс/i.exec(line)
+  if (avg) p.avg = Math.round(Number(avg[1]))
+  if (/unreachable|недоступен/i.test(line)) p.unreachable = true
+}
+
+function pingSummary(lines: string[]): string[] | null {
+  const probes: Probe[] = []
+  const out: string[] = []
+  let cur: Probe | null = null
+  let slot = -1 // where the summary line goes: where the first ping block was
+  const take = (p: Probe) => {
+    probes.push(p)
+    if (slot < 0) {
+      slot = out.length
+      out.push("")
+    }
+  }
+  for (const line of lines) {
+    const head = PING_HEAD.exec(line)
+    const noDns = head ? null : PING_NO_DNS.map((re) => re.exec(line)).find(Boolean)
+    if (head || noDns) {
+      cur = { host: (head ?? noDns)![1], sent: 0, recv: 0, unreachable: false, noDns: !head }
+      take(cur)
+      if (noDns) cur = null
+    } else if (cur && PING_BODY.test(line)) readPingLine(cur, line)
+    else if (cur && !line.trim()) continue
+    else {
+      cur = null
+      out.push(line)
+    }
+  }
+  // A block without its statistics line was cut short (timeout, Ctrl-C): say nothing rather than guess.
+  if (probes.length === 0 || probes.some((p) => !p.noDns && p.sent === 0)) return null
+  out[slot] =
+    "ping: " +
+    probes
+      .map((p) => {
+        if (p.noDns) return `${p.host} no DNS`
+        // Windows counts the router's "Destination host unreachable" replies as received; real replies leave a round-trip time.
+        if (p.recv === 0 || (p.unreachable && p.avg === undefined)) return `${p.host} FAIL 0/${p.sent} ${p.unreachable ? "unreachable" : "timeout"}`
+        const time = p.avg === undefined ? "" : ` ${p.avg}ms`
+        return p.recv === p.sent ? `${p.host} ok${time}` : `${p.host} ${p.recv}/${p.sent}${time}`
+      })
+      .join(" | ")
   return out
 }
 
@@ -130,6 +198,13 @@ const RULES: Rule[] = [
     },
   },
   {
+    // Two or three hosts already cost ~1 KB of reply lines that say "ok, 13 ms" or "timed out"; a line per run says the same.
+    name: "ping",
+    test: /(?:^|[\s;&|(])ping6?\s/i,
+    minChars: 450,
+    run: pingSummary,
+  },
+  {
     // `ls -l`, `find` and `tree` grow with the directory, not with what the agent asked.
     name: "file listing",
     test: /(?:^|[\s;&|])(?:ls\s+-[a-zA-Z]*[lR]|find\s|tree\b|dir\s)/,
@@ -194,7 +269,8 @@ function genericPass(lines: string[]): string[] {
 }
 
 function shortenCommandOutput(command: string, raw: string): { text: string; rule: string } | null {
-  if (raw.length < MIN_CHARS) return null
+  const floor = Math.min(MIN_CHARS, ...RULES.filter((r) => r.minChars && r.test.test(command)).map((r) => r.minChars!))
+  if (raw.length < floor) return null
   const lines = raw.replace(/\r\n/g, "\n").split("\n")
   let rule = "repeated lines"
   let current = lines

@@ -161,4 +161,73 @@ test("the hook rewrites a shell result, saves the raw text and reports savings",
   assert.equal(off.result.output, gitLog, "rtkCompress off disables it")
 })
 
+const linuxPing = (host, ip, rtt, lost = 0) => [
+  `PING ${host} (${ip}) 56(84) bytes of data.`,
+  ...Array.from({ length: 4 - lost }, (_, i) => `64 bytes from ${ip}: icmp_seq=${i + 1} ttl=57 time=${rtt}.${i} ms`),
+  "",
+  `--- ${host} ping statistics ---`,
+  `4 packets transmitted, ${4 - lost} received, ${lost * 25}% packet loss, time 3005ms`,
+  ...(lost < 4 ? [`rtt min/avg/max/mdev = ${rtt}.0/${rtt}.4/${rtt}.9/0.3 ms`] : []),
+  "",
+]
+const deadPing = [
+  "PING 10.10.10.10 (10.10.10.10) 56(84) bytes of data.",
+  ...Array.from({ length: 4 }, (_, i) => `From 192.168.1.1 icmp_seq=${i + 1} Destination Host Unreachable`),
+  "",
+  "--- 10.10.10.10 ping statistics ---",
+  "4 packets transmitted, 0 received, +4 errors, 100% packet loss, time 3070ms",
+  "",
+]
+
+test("ping: several hosts become one line, in the order they ran", () => {
+  const raw = [...deadPing, ...linuxPing("1.1.1.1", "1.1.1.1", 12), ...linuxPing("ya.ru", "213.180.193.56", 30, 1), "ping: vk.ru: Name or service not known"].join("\n")
+  const short = shorten("for h in 10.10.10.10 1.1.1.1 ya.ru vk.ru; do ping -c4 $h; done", raw)
+  assert.equal(short.rule, "ping")
+  assert.equal(short.text, "ping: 10.10.10.10 FAIL 0/4 unreachable | 1.1.1.1 ok 12ms | ya.ru 3/4 30ms | vk.ru no DNS")
+})
+
+test("ping: Windows output in English and in Russian", () => {
+  const en = [
+    "Pinging ya.ru [213.180.193.56] with 32 bytes of data:",
+    "Reply from 213.180.193.56: bytes=32 time=30ms TTL=57",
+    "Reply from 213.180.193.56: bytes=32 time=31ms TTL=57",
+    "",
+    "Ping statistics for 213.180.193.56:",
+    "    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),",
+    "Approximate round trip times in milli-seconds:",
+    "    Minimum = 30ms, Maximum = 31ms, Average = 30ms",
+    "",
+    "Pinging 10.10.10.10 with 32 bytes of data:",
+    "Request timed out.", "Request timed out.", "Request timed out.", "Request timed out.",
+    "",
+    "Ping statistics for 10.10.10.10:",
+    "    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),",
+  ].join("\r\n")
+  assert.equal(shorten("ping ya.ru; ping 10.10.10.10", en).text, "ping: ya.ru ok 30ms | 10.10.10.10 FAIL 0/4 timeout")
+  const ru = [
+    "Обмен пакетами с vk.com [87.240.137.164] по с 32 байтами данных:",
+    "Ответ от 87.240.137.164: число байт=32 время=40мс TTL=57",
+    "Ответ от 87.240.137.164: число байт=32 время=41мс TTL=57",
+    "Ответ от 87.240.137.164: число байт=32 время=40мс TTL=57",
+    "",
+    "Статистика Ping для 87.240.137.164:",
+    "    Пакетов: отправлено = 4, получено = 3, потеряно = 1",
+    "    (25% потерь)",
+    "Приблизительное время приема-передачи в мс:",
+    "    Минимальное = 40мсек, Максимальное = 41 мсек, Среднее = 40 мсек",
+    "",
+    "Не удалось обнаружить узел vk.ruu. Проверьте имя узла и повторите попытку.",
+  ].join("\n")
+  assert.equal(shorten("ping vk.com && ping vk.ruu", ru).text, "ping: vk.com 3/4 40ms | vk.ruu no DNS")
+})
+
+test("ping: lines that are not ping output stay, and a block cut short is left alone", () => {
+  const raw = ["== check ==", ...linuxPing("1.1.1.1", "1.1.1.1", 12), "done: exit 0", ...linuxPing("ya.ru", "213.180.193.56", 30)].join("\n")
+  const short = shorten("echo '== check =='; ping -c4 1.1.1.1; echo done; ping -c4 ya.ru", raw)
+  assert.deepEqual(short.text.split("\n"), ["== check ==", "ping: 1.1.1.1 ok 12ms | ya.ru ok 30ms", "done: exit 0"])
+  const cut = [...linuxPing("1.1.1.1", "1.1.1.1", 12), "PING ya.ru (213.180.193.56) 56(84) bytes of data.", "64 bytes from 213.180.193.56: icmp_seq=1 ttl=57 time=30.1 ms"].join("\n")
+  assert.notEqual(shorten("ping -c4 1.1.1.1; ping ya.ru", cut)?.rule, "ping")
+  assert.equal(shorten("ping -c1 1.1.1.1", linuxPing("1.1.1.1", "1.1.1.1", 12).slice(0, 3).join("\n")), null, "one short ping is not worth a footer")
+})
+
 test.after(() => fs.rmSync(process.env.YABTSP_RAW_DIR, { recursive: true, force: true }))

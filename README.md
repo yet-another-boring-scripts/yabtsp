@@ -145,7 +145,7 @@ earlier output.
 
 | Plugin | Does |
 |---|---|
-| `command-filters` | command-aware shortening of shell output: `git log`, `git diff`, listings, test runs, build and install logs, big JSON, repeated lines |
+| `command-filters` | command-aware shortening of shell output: `git log`, `git diff`, listings, test runs, build and install logs, big JSON, repeated lines, `ping` of several hosts (one line: `ping: 1.1.1.1 ok 12ms \| ya.ru 3/4 30ms \| 10.10.10.10 FAIL 0/4 timeout \| vk.ru no DNS`; Linux, macOS, Windows English and Russian) |
 | `prune-tool-outputs` | generic output compression and pruning of old tool results |
 | `smart-compaction` | a compact repo map for the compaction step |
 | `vibe-turbo` | rules that keep the prompt prefix identical between turns (prompt-cache friendly), tracks unverified edits |
