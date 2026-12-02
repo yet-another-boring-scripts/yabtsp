@@ -392,7 +392,7 @@ function buildPinnedCompactionFacts(messages: MessageLike[], rootDir: string): s
     if (msg.role === "user") {
       const text = extractUserText(msg)
       if (text && !text.startsWith("<background-result") && !text.startsWith("<system-update>")) {
-        userMessages.push(text.length > 260 ? text.slice(0, 260) + "..." : text)
+        userMessages.push(text.length > 400 ? text.slice(0, 400) + "..." : text)
       }
       continue
     }
@@ -452,10 +452,11 @@ function buildPinnedCompactionFacts(messages: MessageLike[], rootDir: string): s
     }
   }
   if (userMessages.length > 0) {
+    // Keeps every request up to 20 so a compaction does not drop the tasks in the middle of a long chat
     const pinnedUsers =
-      userMessages.length <= 3
+      userMessages.length <= 20
         ? userMessages
-        : [userMessages[0]!, ...userMessages.slice(-2)]
+        : [userMessages[0]!, ...userMessages.slice(-19)]
     lines.push("- Key user requests/constraints:")
     for (const u of pinnedUsers) {
       lines.push(`  * "${u}"`)
