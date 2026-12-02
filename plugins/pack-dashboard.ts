@@ -131,6 +131,8 @@ export interface YabtspSettings {
   cleanShellNoise: boolean
   // Claude Code only (CloudCLI sets CLAUDE_CODE_AUTO_COMPACT_WINDOW from it): compact the chat earlier. 0 = Claude's own default.
   contextCap: number
+  // The model that writes the summary when a chat passes contextCap (CloudCLI runs it in its own chat). "auto" = the lightest Claude 5 model.
+  compactionModel: string
   autoTypecheck: boolean
   slopGuard: boolean
   unslopRulesInContext: boolean
@@ -191,6 +193,8 @@ const DEFAULT_METRICS: Record<string, number> = {
   unverifiedNudges: 0,
 }
 
+const COMPACTION_MODEL_CHOICES = ["auto", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
+
 const DEFAULT_SETTINGS: YabtspSettings = {
   optimizationPreset: "save-money",
   ponytailLevel: "full",
@@ -203,6 +207,7 @@ const DEFAULT_SETTINGS: YabtspSettings = {
   dedupReads: true,
   cleanShellNoise: true,
   contextCap: 200_000,
+  compactionModel: "auto",
   autoTypecheck: true,
   slopGuard: true,
   unslopRulesInContext: true,
@@ -276,6 +281,7 @@ function sanitizeSettings(raw: Partial<YabtspSettings>): YabtspSettings {
     typeof raw.contextCap === "number" && Number.isFinite(raw.contextCap)
       ? raw.contextCap <= 0 ? 0 : Math.max(60_000, Math.min(1_000_000, Math.round(raw.contextCap)))
       : DEFAULT_SETTINGS.contextCap
+  const compactionModel = COMPACTION_MODEL_CHOICES.includes(raw.compactionModel as string) ? (raw.compactionModel as string) : DEFAULT_SETTINGS.compactionModel
 
   const base: YabtspSettings = {
     optimizationPreset: preset,
@@ -289,6 +295,7 @@ function sanitizeSettings(raw: Partial<YabtspSettings>): YabtspSettings {
     dedupReads: raw.dedupReads !== false,
     cleanShellNoise: raw.cleanShellNoise !== false,
     contextCap,
+    compactionModel,
     autoTypecheck: raw.autoTypecheck !== false,
     slopGuard: raw.slopGuard !== false,
     unslopRulesInContext: raw.unslopRulesInContext !== false,
@@ -1240,8 +1247,8 @@ function ensureHttpServer() {
         try {
           const parsed = JSON.parse(body || "{}") as Partial<YabtspSettings>
           const state = getState()
-          // The panel form does not know contextCap (it is set from CloudCLI), so a save from it must not reset the value.
-          state.settings = sanitizeSettings({ contextCap: state.settings.contextCap, ...parsed })
+          // The panel form does not know contextCap or compactionModel (CloudCLI sets them), so a save from it must not reset them.
+          state.settings = sanitizeSettings({ contextCap: state.settings.contextCap, compactionModel: state.settings.compactionModel, ...parsed })
           saveSettings(state.settings)
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
           res.end(JSON.stringify({ ok: true, settings: state.settings }))
