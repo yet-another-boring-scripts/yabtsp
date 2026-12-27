@@ -16,7 +16,7 @@
         "opencode": "plugins/command-filters.ts",
         "cloudcli": "agent-plugins/command-filters.ts"
       },
-      "sha256": "597037eaac01c69806338d9e30450577d867833ed5951254b544b8479f8ac828"
+      "sha256": "eed2c411b41f55623282a296b6641330aaf2cf71c6b5c5a79d112adcb466f611"
     },
     {
       "src": "plugins/global-pitfalls.ts",
@@ -40,7 +40,7 @@
         "opencode": "plugins/pack-dashboard.ts",
         "cloudcli": "agent-plugins/pack-dashboard.ts"
       },
-      "sha256": "b172d48484bba0d18060694513d87b653a7edfed2e88507e24440976632f9179"
+      "sha256": "b11aa29d315db76839e93e5817e1dba39f69ded05c4d31df0db68a2e28ecfc1b"
     },
     {
       "src": "plugins/ponytail.ts",
@@ -72,7 +72,7 @@
         "opencode": "plugins/smart-compaction.ts",
         "cloudcli": "agent-plugins/smart-compaction.ts"
       },
-      "sha256": "7d2088c20fa6f140d76de22ccd11d17302b81519527de6e898e34cd14adbf0cd"
+      "sha256": "bb089221182fcbf0ace69124c3a087457954078cc698b858e96181a817122404"
     },
     {
       "src": "plugins/vibe-turbo.ts",

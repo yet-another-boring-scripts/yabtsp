@@ -256,7 +256,8 @@ function genericPass(lines: string[]): string[] {
   let i = 0
   while (i < lines.length) {
     let line = lines[i]
-    if (line.length > 400) line = `${line.slice(0, 300)}…[+${line.length - 300} chars]`
+    // Only runaway lines: a line cut at a few hundred characters was usually the answer, and re-running the command costs a whole request.
+    if (line.length > 2000) line = `${line.slice(0, 1500)}…[+${line.length - 1500} chars of this line]`
     let j = i + 1
     while (j < lines.length && lines[j] === lines[i]) j++
     const run = j - i
@@ -283,6 +284,7 @@ function shortenCommandOutput(command: string, raw: string): { text: string; rul
       break
     }
   }
+  if (rule === "repeated lines" && current.some((l) => l.length > 2000) && !current.some((l, i) => l.trim() && l === current[i + 1] && l === current[i + 2])) rule = "long lines cut"
   const text = genericPass(current).join("\n").replace(/\n{3,}/g, "\n\n").trimEnd()
   return raw.length - text.length >= raw.length * MIN_SAVED_RATIO ? { text, rule } : null
 }

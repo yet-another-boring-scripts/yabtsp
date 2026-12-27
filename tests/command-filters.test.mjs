@@ -122,8 +122,11 @@ test("repeated lines and runaway lines are shortened for any command", () => {
   const r = shorten("./run.sh", out)
   assert.equal(r.rule, "repeated lines")
   assert.match(r.text, /retrying connection {2}\[×200\]/)
-  assert.match(r.text, /…\[\+2700 chars\]/)
+  assert.match(r.text, /…\[\+1500 chars of this line\]/)
   assert.ok(r.text.endsWith("done"))
+  // A few long lines that were asked for (a slice of minified code) stay whole; runaway ones say what was cut.
+  assert.equal(shorten("python3 slice.py", `${"a".repeat(1800)}\n`.repeat(1) + "b".repeat(1900)), null)
+  assert.equal(shorten("cat min.js", "y".repeat(9000)).rule, "long lines cut")
 })
 
 test("short output and outputs that do not shrink enough are untouched", () => {
